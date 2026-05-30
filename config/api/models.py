@@ -9,7 +9,10 @@ class Course(models.Model):
     
     def __str__(self):
         return self.title
-
+    
+    class Meta:
+        ordering = ['-pk']
+        
 class Student(models.Model):
     name = models.CharField(max_length=200)
     phone_number = models.CharField(max_length=20, default='+998')
