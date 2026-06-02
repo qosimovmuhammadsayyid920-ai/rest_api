@@ -1,17 +1,37 @@
 from rest_framework import serializers
-from .models import Course
+from .models import Course, Student
 
-class CourseSerializer(serializers.Serializer):
-    id = serializers.IntegerField(read_only=True)
-    title = serializers.CharField(max_length=255)
-    description = serializers.CharField(max_length=255)
-    duration = serializers.CharField(max_length=255)
-    price = serializers.DecimalField(max_digits=10, decimal_places=2)
+class CourseSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Course
+        fields = "__all__"
 
-class StudentSerializer(serializers.Serializer):
-    id = serializers.IntegerField(read_only=True)
-    name = serializers.CharField(max_length=250)
-    phone_number = serializers.CharField(max_length=20)
-    age = serializers.IntegerField()
-    avatar = serializers.ImageField(allow_null=True, required=False)
-    course = serializers.PrimaryKeyRelatedField(queryset=Course.objects.all())
+class StudentSerializer(serializers.ModelSerializer):
+    course_write = serializers.ChoiceField(
+        choices=Course.objects.all(),
+        write_only=True
+        )
+    
+    class Meta:
+        model = Student
+        fields = ['id', 'name', 'phone_number', 'age', 'course', 'course_write', 'grade',]
+        read_only_fields = ['user']
+        depth = 1
+    
+    def create(self, validated_data):
+        course_write = validated_data.pop('course_write')
+        student = Student.objects.create(course=course_write, **validated_data)
+        student.save()
+        return student
+    
+    def update(self, instance, validated_data):
+        instance.course = validated_data.pop('course_write') or instance.course
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
+        return instance
+    
+class StudentAdminSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Student
+        fields = ['id', 'phone_number', 'age', 'avatar', 'course', 'grade',]
